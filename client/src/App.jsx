@@ -2,11 +2,13 @@ import { useState } from "react";
 import {
   AlertTriangle,
   ClipboardList,
+  DollarSign,
   HeartHandshake,
   Home,
   LayoutDashboard,
   Map as MapIcon,
   Users,
+  Wifi,
 } from "lucide-react";
 import {
   Navigate,
@@ -22,25 +24,35 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Sidebar from "./components/Sidebar";
 import AdminUsers from "./pages/AdminUsers";
 import Dashboard from "./pages/Dashboard";
+import Donations from "./pages/Donations";
 import Incidents from "./pages/Incidents";
 import Login from "./pages/Login";
 import MapPage from "./pages/Map";
 import MissingPersons from "./pages/MissingPersons";
+import OfflineInfrastructure from "./pages/OfflineInfrastructure";
 import Register from "./pages/Register";
+import ResponseOperations from "./pages/ResponseOperations";
 import RescueRequests from "./pages/RescueRequests";
 import Shelters from "./pages/Shelters";
+import UserHelp from "./pages/UserHelp";
+import UserLogin from "./pages/UserLogin";
+import UserRegister from "./pages/UserRegister";
 
 const navigation = [
-  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-  { name: "Live Map", path: "/map", icon: MapIcon },
-  { name: "Incidents", path: "/incidents", icon: AlertTriangle },
-  { name: "Missing Persons", path: "/missing-persons", icon: Users },
+  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard, roles: ["ADMIN", "RESCUER"] },
+  { name: "Live Map", path: "/map", icon: MapIcon, roles: ["ADMIN", "RESCUER"] },
+  { name: "Incidents", path: "/incidents", icon: AlertTriangle, roles: ["ADMIN", "RESCUER"] },
+  { name: "Missing Persons", path: "/missing-persons", icon: Users, roles: ["ADMIN", "RESCUER"] },
   {
     name: "Rescue Requests",
     path: "/rescue-requests",
     icon: HeartHandshake,
+    roles: ["ADMIN", "RESCUER"],
   },
-  { name: "Shelters", path: "/shelters", icon: Home },
+  { name: "Shelters", path: "/shelters", icon: Home, roles: ["ADMIN", "RESCUER"] },
+  { name: "Donations", path: "/donations", icon: DollarSign, roles: ["ADMIN", "RESCUER"] },
+  { name: "Response Operations", path: "/response-operations", icon: ClipboardList, roles: ["ADMIN", "RESCUER"] },
+  { name: "Offline Infrastructure", path: "/offline", icon: Wifi, roles: ["ADMIN", "RESCUER"] },
   {
     name: "Rescuer Management",
     path: "/admin/users",
@@ -60,9 +72,7 @@ function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const location = useLocation();
   const { user, logout } = useAuth();
-  const visibleNavigation = navigation.filter(
-    (item) => !item.roles || item.roles.includes(user.role),
-  );
+  const visibleNavigation = navigation.filter((item) => !item.roles || item.roles.includes(user.role));
   const active = getActiveTitle(location.pathname);
 
   return (
@@ -97,9 +107,12 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/user-login" element={<UserLogin />} />
+        <Route path="/user-register" element={<UserRegister />} />
+        <Route path="/help" element={<ProtectedRoute roles={["USER"]}><UserHelp /></ProtectedRoute>} />
         <Route
           element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={["ADMIN", "RESCUER"]} redirectTo="/help">
               <AppLayout />
             </ProtectedRoute>
           }
@@ -111,6 +124,9 @@ function App() {
           <Route path="/missing-persons" element={<MissingPersons />} />
           <Route path="/rescue-requests" element={<RescueRequests />} />
           <Route path="/shelters" element={<Shelters />} />
+          <Route path="/donations" element={<Donations />} />
+          <Route path="/response-operations" element={<ResponseOperations />} />
+          <Route path="/offline" element={<OfflineInfrastructure />} />
           <Route
             path="/admin/users"
             element={

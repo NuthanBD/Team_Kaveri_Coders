@@ -68,6 +68,10 @@ export function loginUser(email, password) {
 }
 
 export function registerRescuer({ name, email, password }) {
+  return registerLocalAccount({ name, email, password, role: "RESCUER" });
+}
+
+export function registerLocalAccount({ name, email, password, role = "USER" }) {
   const users = getUsers();
   const normalizedEmail = email.trim().toLowerCase();
 
@@ -80,7 +84,7 @@ export function registerRescuer({ name, email, password }) {
     name: name.trim(),
     email: normalizedEmail,
     password,
-    role: "RESCUER",
+    role,
   };
 
   writeJson(USERS_KEY, [...users, user]);

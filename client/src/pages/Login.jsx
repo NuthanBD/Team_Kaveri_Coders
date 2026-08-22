@@ -21,8 +21,9 @@ export default function Login() {
     setError("");
 
     try {
-      login(email, password);
-      navigate(from, { replace: true });
+      login(email, password).then((session) => {
+        navigate(session.role === "USER" ? "/help" : from, { replace: true });
+      }).catch((loginError) => setError(loginError.message));
     } catch (loginError) {
       setError(loginError.message);
     }
@@ -47,7 +48,7 @@ export default function Login() {
           <p className="mb-2 text-sm text-red-400">SECURE OPERATIONS</p>
           <h2 className="text-3xl font-bold tracking-tight">Login</h2>
           <p className="mt-2 text-sm text-white/45">
-            Use your assigned Admin or Rescuer credentials.
+            Secure access for Admin and Rescuer teams.
           </p>
 
           <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
@@ -96,6 +97,8 @@ export default function Login() {
             <Link className="text-red-300 hover:text-red-200" to="/register">
               Register as Rescuer
             </Link>
+            <span className="mx-2 text-white/20">|</span>
+            <Link className="text-red-300 hover:text-red-200" to="/user-login">Request help</Link>
           </p>
         </section>
       </div>

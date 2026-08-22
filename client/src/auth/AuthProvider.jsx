@@ -1,26 +1,26 @@
 import { useMemo, useState } from "react";
 import { AuthContext } from "./authContext";
-import { getSession, loginUser, logoutUser, registerRescuer } from "./demoAuth";
+import { clearAuthSession, getAuthSession, loginWithDatabase, registerWithDatabase } from "./authApi";
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => getSession());
+  const [user, setUser] = useState(() => getAuthSession());
 
   const value = useMemo(
     () => ({
       user,
       isAuthenticated: Boolean(user),
-      login(email, password) {
-        const session = loginUser(email, password);
+      async login(email, password) {
+        const session = await loginWithDatabase(email, password);
         setUser(session);
         return session;
       },
-      registerRescuer(account) {
-        const session = registerRescuer(account);
+      async register(account) {
+        const session = await registerWithDatabase(account);
         setUser(session);
         return session;
       },
       logout() {
-        logoutUser();
+        clearAuthSession();
         setUser(null);
       },
     }),

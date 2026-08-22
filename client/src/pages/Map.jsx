@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { incidents } from "../data/demoData";
+import { getIncidents } from "../services/api";
 
 const markerIcon = new L.Icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -13,6 +15,12 @@ const markerIcon = new L.Icon({
 });
 
 export default function Map() {
+  const [liveIncidents, setLiveIncidents] = useState(incidents);
+
+  useEffect(() => {
+    getIncidents().then(setLiveIncidents);
+  }, []);
+
   return (
     <div className="h-full min-h-screen bg-[#080b12] p-6 text-white">
       <div className="mb-6">
@@ -37,7 +45,7 @@ export default function Map() {
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
-          {incidents.map((incident) => (
+          {liveIncidents.map((incident) => (
             <Marker
               key={incident.id}
               position={[incident.lat, incident.lng]}

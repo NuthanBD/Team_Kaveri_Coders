@@ -1,10 +1,31 @@
+import { useEffect, useState } from "react";
 import { Activity } from "lucide-react";
+import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import { useNavigate } from "react-router-dom";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import StatusBadge from "../components/StatusBadge";
 import { incidents, stats } from "../data/demoData";
+import { getDashboardStats, getIncidents } from "../services/api";
+
+const markerIcon = new L.Icon({
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  iconRetinaUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+});
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const [liveIncidents, setLiveIncidents] = useState(incidents);
+  const [liveStats, setLiveStats] = useState(null);
+
+  useEffect(() => {
+    getIncidents().then(setLiveIncidents);
+    getDashboardStats().then(setLiveStats).catch(() => setLiveStats(null));
+  }, []);
 
   return (
     <section className="p-8">
@@ -21,6 +42,13 @@ export default function Dashboard() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => {
           const Icon = stat.icon;
+          const valueByLabel = {
+            "Active Incidents": liveStats?.incidents,
+            "Rescue Requests": liveStats?.rescueRequests,
+            "Missing Persons": liveStats?.missingPersons,
+            "Active Shelters": liveStats?.shelters,
+          };
+          const liveValue = valueByLabel[stat.label];
 
           return (
             <button
@@ -40,13 +68,23 @@ export default function Dashboard() {
               <p className="mt-5 text-sm text-white/40">{stat.label}</p>
 
               <div className="mt-1 flex items-end justify-between">
-                <p className="text-3xl font-bold">{stat.value}</p>
+                <p className="text-3xl font-bold">{liveValue ?? stat.value}</p>
                 <p className="text-xs text-white/40">{stat.change}</p>
               </div>
             </button>
           );
         })}
       </div>
+
+      {liveStats && (
+        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-5">
+          <Metric label="High-risk areas" value={liveStats.highRisk} />
+          <Metric label="Shelter occupancy" value={`${liveStats.shelterOccupied}/${liveStats.shelterCapacity}`} />
+          <Metric label="Food allocations" value={liveStats.foodAllocations} />
+          <Metric label="Pending deliveries" value={liveStats.pendingDeliveries} />
+          <Metric label="Donations" value={`₹${Number(liveStats.donations).toLocaleString()}`} />
+        </div>
+      )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025]">
@@ -64,27 +102,45 @@ export default function Dashboard() {
             </span>
           </div>
 
-          <button
-            className="relative block h-[380px] w-full bg-[#101722] text-left"
-            onClick={() => navigate("/map")}
-            type="button"
-          >
-            <div className="absolute inset-0 opacity-20">
-              <div className="h-full w-full bg-[linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] bg-[size:45px_45px]" />
-            </div>
-
-            <div className="absolute left-[25%] top-[32%] h-4 w-4 animate-pulse rounded-full bg-red-500 shadow-[0_0_25px_rgba(239,68,68,.8)]" />
-            <div className="absolute left-[58%] top-[45%] h-4 w-4 animate-pulse rounded-full bg-orange-400 shadow-[0_0_25px_rgba(251,146,60,.8)]" />
-            <div className="absolute left-[43%] top-[67%] h-4 w-4 rounded-full bg-yellow-400 shadow-[0_0_20px_rgba(250,204,21,.7)]" />
-
+          <div className="relative h-[380px] w-full">
+            <MapContainer
+              center={[15.8497, 74.4977]}
+              zoom={12}
+              scrollWheelZoom={false}
+              className="h-full w-full"
+            >
+              <TileLayer
+                attribution='&copy; OpenStreetMap contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              {liveIncidents.map((incident) => (
+                <Marker
+                  key={incident.id}
+                  position={[incident.lat, incident.lng]}
+                  icon={markerIcon}
+                >
+                  <Popup>
+                    <strong>{incident.type}</strong>
+                    <br />
+                    {incident.location}
+                    <br />
+                    Severity: {incident.severity}
+                  </Popup>
+                </Marker>
+              ))}
+            </MapContainer>
             <div className="absolute bottom-5 left-5 rounded-xl border border-white/10 bg-black/50 px-4 py-3 backdrop-blur">
               <p className="text-xs text-white/40">Coverage Area</p>
               <p className="mt-1 text-sm font-medium">Belagavi District</p>
             </div>
-            <div className="absolute bottom-5 right-5 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-200 backdrop-blur">
+            <button
+              className="absolute bottom-5 right-5 rounded-xl border border-red-400/20 bg-red-500/90 px-4 py-3 text-sm font-medium text-white shadow-lg"
+              onClick={() => navigate("/map")}
+              type="button"
+            >
               Open Live Map
-            </div>
-          </button>
+            </button>
+          </div>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.025]">
@@ -96,7 +152,7 @@ export default function Dashboard() {
           </div>
 
           <div className="divide-y divide-white/10">
-            {incidents.map((incident) => (
+            {liveIncidents.map((incident) => (
               <button
                 key={incident.location}
                 className="block w-full p-5 text-left transition hover:bg-white/[0.025]"
@@ -129,5 +185,14 @@ export default function Dashboard() {
         </div>
       </div>
     </section>
+  );
+}
+
+function Metric({ label, value }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.025] px-4 py-3">
+      <p className="text-xs text-white/40">{label}</p>
+      <p className="mt-1 font-semibold">{value}</p>
+    </div>
   );
 }

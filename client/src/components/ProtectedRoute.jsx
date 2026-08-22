@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 
-export default function ProtectedRoute({ children, roles }) {
+export default function ProtectedRoute({ children, roles, redirectTo = "/dashboard" }) {
   const { isAuthenticated, user } = useAuth();
   const location = useLocation();
 
@@ -10,7 +10,7 @@ export default function ProtectedRoute({ children, roles }) {
   }
 
   if (roles?.length && !roles.includes(user.role)) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={redirectTo} replace />;
   }
 
   return children;

@@ -1,8 +1,21 @@
+import { useEffect, useState } from "react";
 import StatusBadge from "../components/StatusBadge";
 import { shelters } from "../data/demoData";
+import { createShelter, getShelters } from "../services/api";
 import { getOccupancyPercent } from "../utils/risk";
 
 export default function Shelters() {
+  const [records, setRecords] = useState(shelters);
+  const [form, setForm] = useState({ name: "", latitude: "15.85", longitude: "74.50", capacity: "100", occupied: "0", foodAvailable: "0" });
+
+  useEffect(() => { getShelters(shelters).then((items) => setRecords(items.map((item) => ({ ...item, area: item.area ?? `${item.latitude}, ${item.longitude}`, status: item.status ?? "Available" })))); }, []);
+
+  async function submit(event) {
+    event.preventDefault();
+    const created = await createShelter({ ...form, latitude: Number(form.latitude), longitude: Number(form.longitude), capacity: Number(form.capacity), occupied: Number(form.occupied), foodAvailable: Number(form.foodAvailable) });
+    setRecords((current) => [...current, { ...created, area: `${created.latitude}, ${created.longitude}` }]);
+    setForm({ name: "", latitude: "15.85", longitude: "74.50", capacity: "100", occupied: "0", foodAvailable: "0" });
+  }
   return (
     <section className="p-8">
       <div className="mb-8">
@@ -13,8 +26,18 @@ export default function Shelters() {
         </p>
       </div>
 
+      <form className="mb-6 grid gap-3 rounded-2xl border border-white/10 bg-white/[0.025] p-5 md:grid-cols-3" onSubmit={submit}>
+        <input className="md:col-span-3" placeholder="Shelter or camp name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
+        <input placeholder="Latitude" value={form.latitude} onChange={(event) => setForm({ ...form, latitude: event.target.value })} required />
+        <input placeholder="Longitude" value={form.longitude} onChange={(event) => setForm({ ...form, longitude: event.target.value })} required />
+        <input type="number" min="1" placeholder="Capacity" value={form.capacity} onChange={(event) => setForm({ ...form, capacity: event.target.value })} required />
+        <input type="number" min="0" placeholder="Occupancy" value={form.occupied} onChange={(event) => setForm({ ...form, occupied: event.target.value })} />
+        <input type="number" min="0" placeholder="Food stock" value={form.foodAvailable} onChange={(event) => setForm({ ...form, foodAvailable: event.target.value })} />
+        <button type="submit">Add Shelter</button>
+      </form>
+
       <div className="grid gap-4 xl:grid-cols-3">
-        {shelters.map((shelter) => {
+        {records.map((shelter) => {
           const occupancy = getOccupancyPercent(
             shelter.occupied,
             shelter.capacity,

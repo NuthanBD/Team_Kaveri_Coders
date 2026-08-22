@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 
 export default function Register() {
-  const { isAuthenticated, registerRescuer } = useAuth();
+  const { isAuthenticated, register } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,8 +25,9 @@ export default function Register() {
     }
 
     try {
-      registerRescuer({ name, email, password });
-      navigate("/dashboard", { replace: true });
+      register({ name, email, password, role: "RESCUER" }).then(() => {
+        navigate("/dashboard", { replace: true });
+      }).catch((registerError) => setError(registerError.message));
     } catch (registerError) {
       setError(registerError.message);
     }
