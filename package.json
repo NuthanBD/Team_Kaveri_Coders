@@ -1,0 +1,21 @@
+{
+  "name": "relay-backend",
+  "version": "1.0.0",
+  "description": "RELAY - Resilient Emergency Logistics & Assistance Network backend foundation",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "seed": "node server/db/seed.js"
+  },
+  "keywords": [
+    "relay",
+    "emergency",
+    "logistics"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}
